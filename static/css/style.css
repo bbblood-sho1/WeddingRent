@@ -1638,3 +1638,209 @@ footer {
         flex: 1;
     }
 }
+
+/* =================================
+   ЛИЧНЫЙ КАБИНЕТ КЛИЕНТА
+================================= */
+
+.client-appointments-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 45px 25px 70px;
+    box-sizing: border-box;
+}
+
+.client-appointments-intro {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.client-appointments-intro h1 {
+    margin: 12px 0;
+    color: var(--text);
+    font-family: Georgia, serif;
+    font-size: 36px;
+    font-weight: 400;
+}
+
+.client-appointments-intro p {
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.client-appointments-intro > span {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: var(--cream);
+    color: var(--gold-dark);
+    font-size: 13px;
+}
+
+.client-appointments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.client-appointment-card {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 25px;
+    padding: 20px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(64, 58, 53, 0.05);
+}
+
+.client-appointment-image {
+    width: 100%;
+    height: 245px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--cream);
+}
+
+.client-appointment-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.client-appointment-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.client-appointment-info h2 {
+    margin: 5px 0 20px;
+    color: var(--gold-dark);
+    font-family: Georgia, serif;
+    font-size: 25px;
+    font-weight: 400;
+}
+
+.client-appointment-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+}
+
+.client-appointment-details p {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.client-appointment-details p span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.client-appointment-details p strong {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.client-appointment-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+.client-appointment-footer .appointment-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.client-appointment-footer form {
+    margin: 0;
+}
+
+.client-appointments-empty {
+    padding: 55px 25px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+}
+
+.client-appointments-empty h2 {
+    color: var(--text);
+    font-family: Georgia, serif;
+    font-weight: 400;
+}
+
+.client-appointments-empty p {
+    margin-bottom: 25px;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.client-appointments-empty .main-button {
+    display: inline-block;
+    padding: 13px 22px;
+    border-radius: 7px;
+    background: var(--gold);
+    color: #fff;
+    text-decoration: none;
+}
+
+/* Планшеты и телефоны */
+
+@media (max-width: 700px) {
+    .client-appointments-page {
+        padding: 30px 16px 45px;
+    }
+
+    .client-appointments-intro h1 {
+        font-size: 29px;
+    }
+
+    .client-appointment-card {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 16px;
+    }
+
+    .client-appointment-image {
+        height: 260px;
+    }
+
+    .client-appointment-info h2 {
+        font-size: 23px;
+    }
+}
+
+@media (max-width: 450px) {
+    .client-appointment-details {
+        grid-template-columns: 1fr;
+    }
+
+    .client-appointment-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .client-appointment-footer form,
+    .client-appointment-footer .cancel-button {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}

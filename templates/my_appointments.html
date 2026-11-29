@@ -4,71 +4,156 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Мои записи — WeddingRent</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
 
-{% include 'header.html' %}
+    {% include 'header.html' %}
 
-    <main class="appointments-page">
-        <h2>Мои записи на примерку</h2>
-            {% with messages = get_flashed_messages() %}
-                {% if messages %}
-                    <div class="page-messages">
-                        {% for message in messages %}
-                            <p>{{ message }}</p>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            {% endwith %}
+    {% set dress_images = {
+        'Ариэль': 'ариэль.jpg',
+        'Жемчужина': 'жемчужина.jpg',
+        'Элегия': 'элегия.jpg',
+        'Аврора': 'аврора.jpg',
+        'Лаванда': 'лаванда.jpg'
+    } %}
+
+    <main class="client-appointments-page">
+
+        <section class="client-appointments-intro">
+            <p class="catalog-label">WEDDINGRENT BOUTIQUE</p>
+            <h1>Мои записи на примерку</h1>
+            <p>Здесь собрана история ваших заявок на примерку.</p>
+            <span>Всего записей: {{ appointments|length }}</span>
+        </section>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="page-messages">
+                    {% for message in messages %}
+                        <p>{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
         {% if appointments %}
-            {% for appointment in appointments %}
-                <div class="appointment-card">
-                    <h3>{{ appointment.dress.name }}</h3>
 
-                    <p>
-                        <strong>Дата и время:</strong>
-                        {{ appointment.appointment_date.strftime('%d.%m.%Y в %H:%M') }}
-                    </p>
+            <div class="client-appointments-list">
 
-                    <p>
-                        <strong>Комментарий:</strong>
-                        {{ appointment.comment or 'Без комментария' }}
-                    </p>
+                {% for appointment in appointments %}
 
-                    <p class="appointment-status">
-                        <strong>Статус:</strong>
+                    <article class="client-appointment-card">
 
-                        {% if appointment.status == 'pending' %}
-                            <span class="status-badge status-pending">
-                                Ожидает подтверждения
-                            </span>
-                        {% elif appointment.status == 'confirmed' %}
-                            <span class="status-badge status-confirmed">
-                                Подтверждена
-                            </span>
-                        {% elif appointment.status == 'cancelled' %}
-                            <span class="status-badge status-cancelled">
-                                Отменена
-                            </span>
-                        {% endif %}
-                    </p>
-                    {% if appointment.status == 'pending' %}
-                        <form method="POST"
-                            action="{{ url_for('client_cancel_appointment', appointment_id=appointment.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="cancel-button">
-                                Отменить запись
-                            </button>
-                        </form>
-                    {% endif %}
-                </div>
-            {% endfor %}
+                        <div class="client-appointment-image">
+                            <img
+                                src="{{ url_for('static', filename='images/' ~ (appointment.dress.image_filename or dress_images.get(appointment.dress.name, 'главное.jpg'))) }}"
+                                alt="{{ appointment.dress.name }}"
+                                loading="lazy"
+                            >
+                        </div>
+
+                        <div class="client-appointment-info">
+
+                            <h2>{{ appointment.dress.name }}</h2>
+
+                            <div class="client-appointment-details">
+
+                                <p>
+                                    <span>Дата и время</span>
+                                    <strong>
+                                        {{ appointment.appointment_date.strftime('%d.%m.%Y в %H:%M') }}
+                                    </strong>
+                                </p>
+
+                                <p>
+                                    <span>Размер</span>
+                                    <strong>{{ appointment.dress.size }}</strong>
+                                </p>
+
+                                <p>
+                                    <span>Комментарий</span>
+                                    <strong>
+                                        {{ appointment.comment or 'Без комментария' }}
+                                    </strong>
+                                </p>
+
+                            </div>
+
+                            <div class="client-appointment-footer">
+
+                                <div class="appointment-status">
+                                    <strong>Статус:</strong>
+
+                                    {% if appointment.status == 'pending' %}
+                                        <span class="status-badge status-pending">
+                                            Ожидает подтверждения
+                                        </span>
+
+                                    {% elif appointment.status == 'confirmed' %}
+                                        <span class="status-badge status-confirmed">
+                                            Подтверждена
+                                        </span>
+
+                                    {% elif appointment.status == 'cancelled' %}
+                                        <span class="status-badge status-cancelled">
+                                            Отменена
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                {% if appointment.status == 'pending' %}
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('client_cancel_appointment', appointment_id=appointment.id) }}"
+                                        onsubmit="return confirm('Вы действительно хотите отменить запись?');"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="cancel-button"
+                                        >
+                                            Отменить запись
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
         {% else %}
-            <p>У вас пока нет записей на примерку.</p>
+
+            <div class="client-appointments-empty">
+                <h2>У вас пока нет записей</h2>
+
+                <p>
+                    Выберите свадебное платье в каталоге
+                    и запишитесь на примерку.
+                </p>
+
+                <a href="{{ url_for('catalog') }}" class="main-button">
+                    Перейти в каталог
+                </a>
+            </div>
+
         {% endif %}
+
     </main>
 
 </body>
