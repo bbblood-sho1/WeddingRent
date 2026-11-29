@@ -418,6 +418,105 @@ def add_dress():
 
     return render_template("add_dress.html")
 
+@app.route("/manager/dresses/<int:dress_id>/edit", methods=["GET", "POST"])
+@role_required("manager", "admin")
+def edit_dress(dress_id):
+    dress = Dress.query.get_or_404(dress_id)
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        description = request.form.get("description", "").strip()
+        size = request.form.get("size", "").strip()
+        condition_description = request.form.get(
+            "condition_description", ""
+        ).strip()
+
+        try:
+            rental_price = Decimal(request.form.get("rental_price", ""))
+            deposit_amount = Decimal(request.form.get("deposit_amount", ""))
+
+            if (
+                not rental_price.is_finite()
+                or not deposit_amount.is_finite()
+                or rental_price < 0
+                or deposit_amount < 0
+            ):
+                raise ValueError
+
+        except (InvalidOperation, ValueError):
+            flash("Укажите корректные неотрицательные цены.")
+            return render_template("edit_dress.html", dress=dress)
+
+        if not name or not size:
+            flash("Заполните название платья и размер.")
+            return render_template("edit_dress.html", dress=dress)
+
+        # Проверяем новую фотографию
+        uploaded_image = request.files.get("image")
+
+        if uploaded_image and uploaded_image.filename:
+            original_filename = secure_filename(uploaded_image.filename)
+            extension = os.path.splitext(original_filename)[1].lower()
+
+            allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
+
+            if extension not in allowed_extensions:
+                flash("Допустимы только JPG, JPEG, PNG и WebP.")
+                return render_template("edit_dress.html", dress=dress)
+
+            image_header = uploaded_image.stream.read(12)
+            uploaded_image.stream.seek(0)
+
+            valid_image = (
+                extension in {".jpg", ".jpeg"}
+                and image_header.startswith(b"\xff\xd8\xff")
+            ) or (
+                extension == ".png"
+                and image_header.startswith(b"\x89PNG\r\n\x1a\n")
+            ) or (
+                extension == ".webp"
+                and image_header[:4] == b"RIFF"
+                and image_header[8:12] == b"WEBP"
+            )
+
+            if not valid_image:
+                flash("Файл не является корректным изображением.")
+                return render_template("edit_dress.html", dress=dress)
+
+            new_image_filename = uuid.uuid4().hex + extension
+
+            os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+            upload_path = os.path.join(
+                app.config["UPLOAD_FOLDER"],
+                new_image_filename
+            )
+
+            uploaded_image.save(upload_path)
+
+            dress.image_filename = new_image_filename
+
+        # Обновляем информацию о платье
+        dress.name = name
+        dress.description = description
+        dress.size = size
+        dress.rental_price = rental_price
+        dress.deposit_amount = deposit_amount
+        dress.condition_description = condition_description
+
+        db.session.commit()
+
+        log_action(
+            "EDIT_DRESS",
+            entity_type="dress",
+            entity_id=dress.id
+        )
+
+        flash("Информация о платье успешно обновлена!")
+        return redirect(url_for("catalog"))
+
+    return render_template("edit_dress.html", dress=dress)
+
 
 # Запуск приложения
 if __name__ == "__main__":

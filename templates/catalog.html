@@ -128,23 +128,27 @@
                                     </p>
                                 {% endif %}
 
-                                {% if dress.status == "available" %}
+                                <div class="modal-actions">
 
-                                    <a
-                                        href="{{ url_for('fitting', dress_id=dress.id) }}"
-                                        class="main-button fitting-button"
-                                    >
-                                        Записаться на примерку
-                                    </a>
+                                    {% if current_user.is_authenticated and current_user.role.name in ['manager', 'admin'] %}
+                                        <a href="{{ url_for('edit_dress', dress_id=dress.id) }}"
+                                        class="main-button edit-dress-button">
+                                            Редактировать платье
+                                        </a>
+                                    {% endif %}
 
-                                {% else %}
+                                    {% if dress.status == "available" %}
+                                        <a href="{{ url_for('fitting', dress_id=dress.id) }}"
+                                        class="main-button fitting-button">
+                                            Записаться на примерку
+                                        </a>
+                                    {% else %}
+                                        <p class="condition">
+                                            Запись на примерку этого платья сейчас недоступна.
+                                        </p>
+                                    {% endif %}
 
-                                    <p class="condition">
-                                        Запись на примерку этого платья сейчас недоступна.
-                                    </p>
-
-                                {% endif %}
-
+                                </div>
                             </div>
                         </div>
                     </div>

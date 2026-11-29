@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Редактирование платья — WeddingRent</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    {% include 'header.html' %}
+
+    <main class="fitting-page">
+        <section class="fitting-card">
+
+            <p class="fitting-label">WEDDINGRENT BOUTIQUE</p>
+
+            <h1>Редактирование платья</h1>
+
+            <p class="fitting-description">
+                Измените информацию о свадебном наряде.
+            </p>
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="auth-messages">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST"
+                enctype="multipart/form-data"
+                class="fitting-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="fitting-field">
+                    <label for="name">Название платья</label>
+                    <input type="text"
+                           id="name"
+                           name="name"
+                           value="{{ dress.name }}"
+                           maxlength="150"
+                           required>
+                </div>
+
+                <div class="fitting-field">
+                    <label for="size">Размер</label>
+                    <input type="text"
+                           id="size"
+                           name="size"
+                           value="{{ dress.size }}"
+                           maxlength="20"
+                           required>
+                </div>
+
+                <div class="fitting-field">
+                    <label for="description">Описание</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="3"
+                    >{{ dress.description or '' }}</textarea>
+                </div>
+
+                <div class="fitting-field">
+                    <label for="rental_price">Стоимость аренды (руб.)</label>
+                    <input type="number"
+                           id="rental_price"
+                           name="rental_price"
+                           value="{{ dress.rental_price }}"
+                           min="0"
+                           step="0.01"
+                           required>
+                </div>
+
+                <div class="fitting-field">
+                    <label for="deposit_amount">Размер залога (руб.)</label>
+                    <input type="number"
+                           id="deposit_amount"
+                           name="deposit_amount"
+                           value="{{ dress.deposit_amount }}"
+                           min="0"
+                           step="0.01"
+                           required>
+                </div>
+
+                <div class="fitting-field">
+                    <label for="condition_description">
+                        Состояние платья
+                    </label>
+                    <textarea
+                        id="condition_description"
+                        name="condition_description"
+                        rows="3"
+                    >{{ dress.condition_description or '' }}</textarea>
+                </div>
+
+                {% if dress.image_filename %}
+                    <div class="fitting-field">
+                        <label>Текущая фотография</label>
+
+                        <img
+                            src="{{ url_for('static', filename='images/' ~ dress.image_filename) }}"
+                            alt="{{ dress.name }}"
+                            style="width: 180px; border-radius: 8px;"
+                        >
+                    </div>
+                {% endif %}
+
+                <div class="fitting-field">
+                    <label for="image">
+                        Загрузить новую фотографию
+                    </label>
+
+                    <input
+                        type="file"
+                        id="image"
+                        name="image"
+                        accept=".jpg,.jpeg,.png,.webp"
+                    >
+                    <small>Оставьте поле пустым, чтобы сохранить текущую фотографию.</small>
+                </div>
+
+                <button type="submit" class="fitting-submit">
+                    Сохранить изменения
+                </button>
+
+            </form>
+
+            <a href="{{ url_for('catalog') }}" class="fitting-back">
+                Вернуться в каталог
+            </a>
+
+        </section>
+    </main>
+
+</body>
+</html>

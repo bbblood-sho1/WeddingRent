@@ -1488,3 +1488,26 @@ footer {
         text-align: center;
     }
 }
+/* Расстояние между кнопками */
+
+.modal-actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    margin-top: 20px;
+}
+
+.modal-actions .main-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-height: 46px;
+    padding: 12px 18px;
+    box-sizing: border-box;
+    margin: 0;
+    text-align: center;
+}
