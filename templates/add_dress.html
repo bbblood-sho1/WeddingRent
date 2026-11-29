@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Добавление платья — WeddingRent</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    {% include 'header.html' %}
+
+    <main class="fitting-page">
+        <section class="fitting-card">
+
+            <p class="fitting-label">WEDDINGRENT BOUTIQUE</p>
+
+            <h1>Новое платье</h1>
+
+            <p class="fitting-description">
+                Добавление нового свадебного наряда в каталог.
+            </p>
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="auth-messages">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" enctype="multipart/form-data" class="fitting-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="fitting-field">
+                    <label for="name">Название платья</label>
+                    <input type="text"
+                           id="name"
+                           name="name"
+                           maxlength="150"
+                           required
+                           placeholder="Например, Жемчужина">
+                </div>
+
+                <div class="fitting-field">
+                    <label for="size">Размер</label>
+                    <input type="text"
+                           id="size"
+                           name="size"
+                           maxlength="20"
+                           required
+                           placeholder="Например, 42">
+                </div>
+
+                <div class="fitting-field">
+                    <label for="description">Описание</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="3"
+                        placeholder="Описание свадебного наряда..."
+                    ></textarea>
+                </div>
+
+                <div class="fitting-field">
+                    <label for="rental_price">Стоимость аренды (руб.)</label>
+                    <input type="number"
+                           id="rental_price"
+                           name="rental_price"
+                           min="0"
+                           step="0.01"
+                           required
+                           placeholder="12000">
+                </div>
+
+                <div class="fitting-field">
+                    <label for="deposit_amount">Размер залога (руб.)</label>
+                    <input type="number"
+                           id="deposit_amount"
+                           name="deposit_amount"
+                           min="0"
+                           step="0.01"
+                           required
+                           placeholder="5000">
+                </div>
+
+                <div class="fitting-field">
+                    <label for="condition_description">
+                        Состояние платья
+                    </label>
+                    <textarea
+                        id="condition_description"
+                        name="condition_description"
+                        rows="3"
+                        placeholder="Опишите состояние наряда..."
+                    ></textarea>
+                </div>
+                <div class="fitting-field">
+                    <label for="image">Фотография платья</label>
+
+                    <input
+                        type="file"
+                        id="image"
+                        name="image"
+                        accept=".jpg,.jpeg,.png,.webp"
+                    >
+                </div>
+                <button type="submit" class="fitting-submit">
+                    Добавить платье
+                </button>
+
+            </form>
+
+            <a href="{{ url_for('catalog') }}" class="fitting-back">
+                Вернуться в каталог
+            </a>
+
+        </section>
+    </main>
+
+</body>
+</html>

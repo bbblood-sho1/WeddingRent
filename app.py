@@ -1,4 +1,8 @@
 import os
+import uuid
+from werkzeug.utils import secure_filename
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_wtf.csrf import CSRFProtect
 from db import db, get_database_url
@@ -10,9 +14,23 @@ from models.login_manager import login_manager
 from models.user import User
 from models.auth import verify_password
 from models.permissions import role_required
+from models.dress import Dress
+from models.fitting_appointment import FittingAppointment
 
 # Создание приложения Flask
 app = Flask(__name__)
+# Настройки загрузки фотографий платьев
+
+UPLOAD_FOLDER = os.path.join(
+    app.root_path, "static", "images"
+)
+
+ALLOWED_IMAGE_EXTENSIONS = {
+    "jpg", "jpeg", "png", "webp"
+}
+
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 # Секретный ключ для защиты сессий Flask
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 # Настройки безопасности пользовательских сессий
@@ -155,6 +173,250 @@ def manager_dashboard():
 @role_required("admin")
 def admin_dashboard():
     return "Панель администратора"
+
+@app.route("/catalog")
+def catalog():
+    dresses = Dress.query.order_by(Dress.id).all()
+
+    return render_template(
+        "catalog.html",
+        dresses=dresses
+    )
+
+@app.route("/my-appointments")
+@login_required
+def my_appointments():
+    appointments = FittingAppointment.query.filter_by(
+        user_id=current_user.id
+    ).order_by(
+        FittingAppointment.appointment_date.desc()
+    ).all()
+
+    return render_template(
+        "my_appointments.html",
+        appointments=appointments
+    )
+@app.route("/my-appointments/<int:appointment_id>/cancel", methods=["POST"])
+@login_required
+def client_cancel_appointment(appointment_id):
+    appointment = FittingAppointment.query.get_or_404(appointment_id)
+
+    # Клиент может отменять только собственные заявки
+    if appointment.user_id != current_user.id:
+        abort(403)
+
+    # Отменять можно только ожидающие заявки
+    if appointment.status != "pending":
+        flash("Эту заявку уже нельзя отменить.")
+        return redirect(url_for("my_appointments"))
+
+    appointment.status = "cancelled"
+    db.session.commit()
+
+    log_action(
+        "CLIENT_CANCEL_APPOINTMENT",
+        entity_type="fitting_appointment",
+        entity_id=appointment.id
+    )
+
+    flash("Заявка успешно отменена.")
+    return redirect(url_for("my_appointments"))
+
+
+@app.route("/fitting/<int:dress_id>", methods=["GET", "POST"])
+@login_required
+def fitting(dress_id):
+    dress = Dress.query.get_or_404(dress_id)
+
+    if request.method == "POST":
+        date_value = request.form.get("appointment_date")
+        comment = request.form.get("comment", "").strip()
+
+        try:
+            appointment_date = datetime.strptime(
+                date_value,
+                "%Y-%m-%dT%H:%M"
+            )
+        except (ValueError, TypeError):
+            flash("Укажите корректную дату и время.")
+            return render_template("fitting.html", dress=dress)
+
+        if appointment_date <= datetime.now():
+            flash("Выберите дату и время в будущем.")
+            return render_template("fitting.html", dress=dress)
+
+        if dress.status != "available":
+            flash("Это платье сейчас недоступно для примерки.")
+            return redirect(url_for("catalog"))
+
+        appointment = FittingAppointment(
+            user_id=current_user.id,
+            dress_id=dress.id,
+            appointment_date=appointment_date,
+            comment=comment
+        )
+
+        db.session.add(appointment)
+        db.session.commit()
+
+        flash("Заявка на примерку успешно отправлена!")
+        return redirect(url_for("catalog"))
+
+    return render_template("fitting.html", dress=dress)
+@app.route("/manager/appointments")
+@role_required("manager", "admin")
+def manager_appointments():
+    appointments = FittingAppointment.query.order_by(
+        FittingAppointment.appointment_date.desc()
+    ).all()
+
+    return render_template(
+        "manager_appointments.html",
+        appointments=appointments
+    )
+
+@app.route("/manager/appointments/<int:appointment_id>/confirm", methods=["POST"])
+@role_required("manager", "admin")
+def confirm_appointment(appointment_id):
+    appointment = FittingAppointment.query.get_or_404(appointment_id)
+
+    if appointment.status != "pending":
+        flash("Эта заявка уже обработана.")
+        return redirect(url_for("manager_appointments"))
+
+    appointment.status = "confirmed"
+    db.session.commit()
+
+    log_action(
+        "CONFIRM_APPOINTMENT",
+        entity_type="fitting_appointment",
+        entity_id=appointment.id
+    )
+
+    flash("Запись успешно подтверждена.")
+    return redirect(url_for("manager_appointments"))
+
+
+@app.route("/manager/appointments/<int:appointment_id>/cancel", methods=["POST"])
+@role_required("manager", "admin")
+def cancel_appointment(appointment_id):
+    appointment = FittingAppointment.query.get_or_404(appointment_id)
+
+    if appointment.status != "pending":
+        flash("Эта заявка уже обработана.")
+        return redirect(url_for("manager_appointments"))
+
+    appointment.status = "cancelled"
+    db.session.commit()
+
+    log_action(
+        "CANCEL_APPOINTMENT",
+        entity_type="fitting_appointment",
+        entity_id=appointment.id
+    )
+
+    flash("Запись отменена.")
+    return redirect(url_for("manager_appointments"))
+
+@app.route("/manager/dresses/add", methods=["GET", "POST"])
+@role_required("manager", "admin")
+def add_dress():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        description = request.form.get("description", "").strip()
+        size = request.form.get("size", "").strip()
+        condition_description = request.form.get(
+            "condition_description", ""
+        ).strip()
+
+        try:
+            rental_price = Decimal(request.form.get("rental_price", ""))
+            deposit_amount = Decimal(request.form.get("deposit_amount", ""))
+
+            if (
+                not rental_price.is_finite()
+                or not deposit_amount.is_finite()
+                or rental_price < 0
+                or deposit_amount < 0
+            ):
+                raise ValueError
+
+        except (InvalidOperation, ValueError):
+            flash("Укажите корректные неотрицательные цены.")
+            return render_template("add_dress.html")
+
+        if not name or not size:
+            flash("Заполните название платья и размер.")
+            return render_template("add_dress.html")
+
+        # Проверяем загруженную фотографию
+        uploaded_image = request.files.get("image")
+        image_filename = None
+
+        if uploaded_image and uploaded_image.filename:
+            original_filename = secure_filename(uploaded_image.filename)
+            extension = os.path.splitext(original_filename)[1].lower()
+
+            if extension not in {".jpg", ".jpeg", ".png", ".webp"}:
+                flash("Допустимы только JPG, JPEG, PNG и WebP.")
+                return render_template("add_dress.html")
+
+            # Проверяем формат файла по его содержимому
+            image_header = uploaded_image.stream.read(12)
+            uploaded_image.stream.seek(0)
+
+            valid_image = (
+                extension in {".jpg", ".jpeg"}
+                and image_header.startswith(b"\xff\xd8\xff")
+            ) or (
+                extension == ".png"
+                and image_header.startswith(b"\x89PNG\r\n\x1a\n")
+            ) or (
+                extension == ".webp"
+                and image_header[:4] == b"RIFF"
+                and image_header[8:12] == b"WEBP"
+            )
+
+            if not valid_image:
+                flash("Файл не является корректным изображением.")
+                return render_template("add_dress.html")
+
+            # Создаём уникальное имя файла
+            image_filename = uuid.uuid4().hex + extension
+
+            os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+            upload_path = os.path.join(
+                app.config["UPLOAD_FOLDER"],
+                image_filename
+            )
+
+            uploaded_image.save(upload_path)
+
+        dress = Dress(
+            name=name,
+            description=description,
+            size=size,
+            rental_price=rental_price,
+            deposit_amount=deposit_amount,
+            status="available",
+            condition_description=condition_description,
+            image_filename=image_filename
+        )
+
+        db.session.add(dress)
+        db.session.commit()
+
+        log_action(
+            "ADD_DRESS",
+            entity_type="dress",
+            entity_id=dress.id
+        )
+
+        flash("Новое платье успешно добавлено!")
+        return redirect(url_for("catalog"))
+
+    return render_template("add_dress.html")
 
 
 # Запуск приложения

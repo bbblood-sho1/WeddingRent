@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои записи — WeddingRent</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+{% include 'header.html' %}
+
+    <main class="appointments-page">
+        <h2>Мои записи на примерку</h2>
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="page-messages">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+        {% if appointments %}
+            {% for appointment in appointments %}
+                <div class="appointment-card">
+                    <h3>{{ appointment.dress.name }}</h3>
+
+                    <p>
+                        <strong>Дата и время:</strong>
+                        {{ appointment.appointment_date.strftime('%d.%m.%Y в %H:%M') }}
+                    </p>
+
+                    <p>
+                        <strong>Комментарий:</strong>
+                        {{ appointment.comment or 'Без комментария' }}
+                    </p>
+
+                    <p class="appointment-status">
+                        <strong>Статус:</strong>
+
+                        {% if appointment.status == 'pending' %}
+                            <span class="status-badge status-pending">
+                                Ожидает подтверждения
+                            </span>
+                        {% elif appointment.status == 'confirmed' %}
+                            <span class="status-badge status-confirmed">
+                                Подтверждена
+                            </span>
+                        {% elif appointment.status == 'cancelled' %}
+                            <span class="status-badge status-cancelled">
+                                Отменена
+                            </span>
+                        {% endif %}
+                    </p>
+                    {% if appointment.status == 'pending' %}
+                        <form method="POST"
+                            action="{{ url_for('client_cancel_appointment', appointment_id=appointment.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="cancel-button">
+                                Отменить запись
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>У вас пока нет записей на примерку.</p>
+        {% endif %}
+    </main>
+
+</body>
+</html>

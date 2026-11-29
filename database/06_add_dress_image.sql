@@ -1,0 +1,2 @@
+ALTER TABLE dresses
+ADD COLUMN IF NOT EXISTS image_filename VARCHAR(255);

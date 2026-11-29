@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Запись на примерку — WeddingRent</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    {% include 'header.html' %}
+
+    <main class="fitting-page">
+        <section class="fitting-card">
+
+            <p class="fitting-label">WEDDINGRENT BOUTIQUE</p>
+
+            <h1>Запись на примерку</h1>
+
+            <p class="fitting-description">
+                Вы почти нашли свой идеальный образ.
+                Выберите удобное время для примерки.
+            </p>
+
+            <div class="selected-dress">
+                <span>Выбранное платье</span>
+                <h2>{{ dress.name }}</h2>
+            </div>
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="auth-messages">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" class="fitting-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="fitting-field">
+                    <label for="appointment_date">
+                        Дата и время примерки
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="appointment_date"
+                        name="appointment_date"
+                        required
+                    >
+                </div>
+
+                <div class="fitting-field">
+                    <label for="comment">
+                        Комментарий
+                        <span>(необязательно)</span>
+                    </label>
+
+                    <textarea
+                        id="comment"
+                        name="comment"
+                        rows="4"
+                        placeholder="Например, хочу уточнить детали платья..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="fitting-submit">
+                    Отправить заявку
+                </button>
+
+            </form>
+
+            <a href="{{ url_for('catalog') }}" class="fitting-back">
+                Вернуться в каталог
+            </a>
+
+        </section>
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,56 @@
+
+<header class="site-header">
+    <a href="{{ url_for('index') }}" class="logo">
+        <span>WeddingRent</span>
+        <small>СВАДЕБНЫЙ БУТИК</small>
+    </a>
+
+    <nav class="main-nav">
+        <a href="{{ url_for('index') }}"
+            class="{% if request.endpoint == 'index' %}active{% endif %}">
+        Главная
+        </a>
+
+        <a href="{{ url_for('catalog') }}"
+        class="{% if request.endpoint in ['catalog', 'fitting'] %}active{% endif %}">
+            Каталог платьев
+        </a>
+
+        {% if current_user.is_authenticated %}
+            {% if current_user.role.name in ['manager', 'admin'] %}
+                <a href="{{ url_for('manager_appointments') }}"
+                class="{% if request.endpoint == 'manager_appointments' %}active{% endif %}">
+                    Заявки на примерку
+            </a>
+            {% else %}
+                <a href="{{ url_for('my_appointments') }}"
+                class="{% if request.endpoint in ['my_appointments', 'client_cancel_appointment'] %}active{% endif %}">
+                    Мои записи
+                </a>
+            {% endif %}
+        {% endif %}
+    </nav>
+
+    <div class="header-account">
+        {% if current_user.is_authenticated %}
+            <span class="header-username">
+                {{ current_user.username }}
+            </span>
+
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                <button type="submit" class="header-button">
+                    Выйти
+                </button>
+            </form>
+        {% else %}
+            <a href="{{ url_for('login') }}" class="header-login">
+                Войти
+            </a>
+            <a href="{{ url_for('register') }}" class="header-register">
+                Регистрация
+            </a>
+        {% endif %}
+    </div>
+</header>

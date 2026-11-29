@@ -1,88 +1,81 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WeddingRent — прокат свадебных нарядов</title>
+    <title>WeddingRent — Прокат свадебных нарядов</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <header class="header">
-        <div class="container">
-            <h1>WeddingRent</h1>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <p>{{ message }}</p>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
-    {% if current_user.is_authenticated %}
-        <p>Вы вошли в систему!</p>
-    <p>Ваш логин: {{ current_user.username }}</p>
 
-    <form method="POST" action="{{ url_for('logout') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Выйти из аккаунта</button>
-    </form>
-    {% else %}
-        <p>Вы не авторизованы.</p>
 
-        <a href="{{ url_for('login') }}">Войти</a>
-        <br>
-        <a href="{{ url_for('register') }}">Регистрация</a>
-    {% endif %}
-            <p>Система управления прокатом свадебных нарядов</p>
-        </div>
-    </header>
+{% include 'header.html' %}
 
-    <main class="container">
-        <section class="welcome">
-            <h2>Добро пожаловать!</h2>
 
-            <p>
-                WeddingRent — информационная система
-                для организации проката свадебных нарядов.
+    <main class="home-page">
+        <section class="hero">
+            <p class="hero-label">ВАШ ОСОБЕННЫЙ ДЕНЬ</p>
+
+            <h2>
+                Найдите платье<br>
+                своей мечты
+            </h2>
+
+            <p class="hero-description">
+                Элегантные свадебные наряды,
+                которые сделают ваш день незабываемым.
             </p>
 
+            <a class="main-button"
+               href="{{ url_for('catalog') }}">
+                Смотреть каталог
+            </a>
+        </section>
+
+        <section class="about">
+            <h2>WeddingRent</h2>
+
             <p>
-                Система предназначена для управления каталогом,
-                записями на примерку, арендой, залогами и дефектами.
+                Мы помогаем найти идеальный свадебный образ.
+                Выбирайте наряд, записывайтесь на примерку
+                и готовьтесь к своему особенному дню.
             </p>
         </section>
 
-        <section class="features">
-            <h2>Основные возможности системы</h2>
+        <section class="advantages">
+            <div class="advantage-card">
+                <h3>01</h3>
+                <p>Красивые свадебные наряды</p>
+            </div>
 
-            <div class="feature-list">
-                <div class="feature-card">
-                    <h3>Каталог нарядов</h3>
-                    <p>Просмотр свадебных платьев и других нарядов.</p>
-                </div>
+            <div class="advantage-card">
+                <h3>02</h3>
+                <p>Удобная запись на примерку</p>
+            </div>
 
-                <div class="feature-card">
-                    <h3>Запись на примерку</h3>
-                    <p>Планирование и учёт примерок клиентов.</p>
-                </div>
-
-                <div class="feature-card">
-                    <h3>Учёт залогов</h3>
-                    <p>Контроль сумм залога и операций с ними.</p>
-                </div>
-
-                <div class="feature-card">
-                    <h3>Учёт дефектов</h3>
-                    <p>Регистрация повреждений и состояния нарядов.</p>
-                </div>
+            <div class="advantage-card">
+                <h3>03</h3>
+                <p>Забота о каждом клиенте</p>
             </div>
         </section>
+
+        <section class="catalog-link">
+            <h2>Выберите свой образ</h2>
+
+            <a class="main-button"
+               href="{{ url_for('catalog') }}">
+                Перейти в каталог
+            </a>
+        </section>
+
     </main>
 
-    <footer class="footer">
-        <p>WeddingRent — защищённая информационная система</p>
+    <footer>
+        <p>© 2026 WeddingRent</p>
+        <p>С любовью к вашему особенному дню</p>
     </footer>
+
 </body>
 </html>

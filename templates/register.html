@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Регистрация — WeddingRent</title>
 
     <link rel="stylesheet"
@@ -12,61 +11,75 @@
 </head>
 <body>
 
-    <header class="header">
-        <div class="container">
-            <h1>WeddingRent</h1>
-            <p>Регистрация нового пользователя</p>
-        </div>
-    </header>
+    {% include 'header.html' %}
 
-    <main class="container">
-        <section class="welcome">
+    <main class="auth-page">
+        <section class="auth-card">
 
-            <h2>Создание аккаунта</h2>
+            <p class="auth-label">JOIN WEDDINGRENT</p>
+            <h1>Создание аккаунта</h1>
+            <p class="auth-description">
+                Зарегистрируйтесь, чтобы выбирать наряды
+                и записываться на примерку.
+            </p>
 
             {% with messages = get_flashed_messages() %}
                 {% if messages %}
-                    {% for message in messages %}
-                        <p>{{ message }}</p>
-                    {% endfor %}
+                    <div class="auth-messages">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
                 {% endif %}
             {% endwith %}
 
-            <form method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <form method="POST" class="auth-form">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
 
-                <p>
-                    <label>Логин:</label><br>
+                <div class="auth-field">
+                    <label for="username">Логин</label>
                     <input type="text"
+                           id="username"
                            name="username"
+                           placeholder="Придумайте логин"
                            required
                            minlength="3"
                            maxlength="100">
-                </p>
+                </div>
 
-                <p>
-                    <label>Электронная почта:</label><br>
+                <div class="auth-field">
+                    <label for="email">Электронная почта</label>
                     <input type="email"
+                           id="email"
                            name="email"
+                           placeholder="Введите электронную почту"
                            required
                            maxlength="255">
-                </p>
+                </div>
 
-                <p>
-                    <label>Пароль:</label><br>
+                <div class="auth-field">
+                    <label for="password">Пароль</label>
                     <input type="password"
+                           id="password"
                            name="password"
+                           placeholder="Придумайте пароль"
                            required
                            minlength="12">
-                </p>
+                </div>
 
-                <button type="submit">Зарегистрироваться</button>
-
+                <button type="submit" class="auth-submit">
+                    Создать аккаунт
+                </button>
             </form>
 
-            <p>
-                <a href="/">Вернуться на главную</a>
-            </p>
+            <div class="auth-links">
+                <p>
+                    Уже есть аккаунт?
+                    <a href="{{ url_for('login') }}">Войти</a>
+                </p>
+                <a href="{{ url_for('index') }}">Вернуться на главную</a>
+            </div>
 
         </section>
     </main>

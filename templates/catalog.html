@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Каталог свадебных нарядов — WeddingRent</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    {% include 'header.html' %}
+
+    <main class="catalog-page">
+
+        <section class="catalog-intro">
+            <p class="catalog-label">WEDDINGRENT BOUTIQUE</p>
+
+            <h1>Коллекция свадебных нарядов</h1>
+
+            <p>
+                Найдите платье, в котором ваш особенный день
+                станет ещё прекраснее.
+            </p>
+        </section>
+
+        {% if dresses %}
+
+            {% set dress_images = {
+                'Ариэль': 'ариэль.jpg',
+                'Жемчужина': 'жемчужина.jpg',
+                'Элегия': 'элегия.jpg',
+                'Аврора': 'аврора.jpg',
+                'Лаванда': 'лаванда.jpg'
+            } %}
+
+            <section class="catalog-grid">
+
+                {% for dress in dresses %}
+
+                    <button
+                        type="button"
+                        class="catalog-card"
+                        onclick="openDress('dress-{{ dress.id }}')"
+                        aria-label="Посмотреть платье {{ dress.name }}"
+                    >
+
+                        <div class="catalog-card-image">
+                            <img
+                                src="{{ url_for('static', filename='images/' ~ (dress.image_filename or dress_images.get(dress.name, 'главное.jpg'))) }}"
+                                alt="{{ dress.name }}"
+                            >
+                        </div>
+
+                        <div class="catalog-card-info">
+                            <h2>{{ dress.name }}</h2>
+
+                            <span>Посмотреть подробнее →</span>
+                        </div>
+
+                    </button>
+
+                    <div class="dress-modal" id="dress-{{ dress.id }}">
+
+                        <div class="dress-modal-content">
+
+                            <button
+                                type="button"
+                                class="modal-close"
+                                onclick="closeDress(event, 'dress-{{ dress.id }}')"
+                                aria-label="Закрыть окно"
+                            >
+                                &times;
+                            </button>
+
+                            <img
+                                src="{{ url_for('static', filename='images/' ~ (dress.image_filename or dress_images.get(dress.name, 'главное.jpg'))) }}"
+                                alt="{{ dress.name }}"
+                                class="modal-image"
+                            >
+
+                            <div class="modal-info">
+
+                                <h2>{{ dress.name }}</h2>
+
+                                <p class="modal-description">
+                                    {{ dress.description or "Элегантный свадебный наряд для вашего особенного дня." }}
+                                </p>
+
+                                <div class="dress-details">
+
+                                    <p>
+                                        <span>Размер</span>
+                                        <strong>{{ dress.size }}</strong>
+                                    </p>
+
+                                    <p>
+                                        <span>Стоимость аренды</span>
+                                        <strong>{{ dress.rental_price }} руб.</strong>
+                                    </p>
+
+                                    <p>
+                                        <span>Залог</span>
+                                        <strong>{{ dress.deposit_amount }} руб.</strong>
+                                    </p>
+
+                                    <p>
+                                        <span>Статус</span>
+                                        <strong>
+                                            {% if dress.status == "available" %}
+                                                Доступно
+                                            {% elif dress.status == "rented" %}
+                                                В аренде
+                                            {% else %}
+                                                На обслуживании
+                                            {% endif %}
+                                        </strong>
+                                    </p>
+
+                                </div>
+
+                                {% if dress.condition_description %}
+                                    <p class="condition">
+                                        {{ dress.condition_description }}
+                                    </p>
+                                {% endif %}
+
+                                {% if dress.status == "available" %}
+
+                                    <a
+                                        href="{{ url_for('fitting', dress_id=dress.id) }}"
+                                        class="main-button fitting-button"
+                                    >
+                                        Записаться на примерку
+                                    </a>
+
+                                {% else %}
+
+                                    <p class="condition">
+                                        Запись на примерку этого платья сейчас недоступна.
+                                    </p>
+
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            </section>
+
+        {% else %}
+
+            <div class="catalog-empty">
+                <h2>Пока нет доступных нарядов</h2>
+                <p>Загляните сюда немного позже.</p>
+            </div>
+
+        {% endif %}
+
+    </main>
+
+    <script>
+        function openDress(id) {
+            document.getElementById(id).classList.add("active");
+        }
+
+        function closeDress(event, id) {
+            event.stopPropagation();
+            document.getElementById(id).classList.remove("active");
+        }
+
+        document.querySelectorAll(".dress-modal").forEach(modal => {
+            modal.addEventListener("click", function(event) {
+                if (event.target === modal) {
+                    modal.classList.remove("active");
+                }
+            });
+        });
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                document.querySelectorAll(".dress-modal.active").forEach(modal => {
+                    modal.classList.remove("active");
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>

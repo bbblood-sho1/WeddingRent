@@ -11,54 +11,61 @@
 </head>
 <body>
 
-    <header class="header">
-        <div class="container">
-            <h1>WeddingRent</h1>
-            <p>Вход в личный кабинет</p>
-        </div>
-    </header>
+    {% include 'header.html' %}
 
-    <main class="container">
-        <section class="welcome">
+    <main class="auth-page">
+        <section class="auth-card">
 
-            <h2>Авторизация</h2>
+            <p class="auth-label">WELCOME TO WEDDINGRENT</p>
+            <h1>С возвращением!</h1>
+            <p class="auth-description">
+                Войдите в личный кабинет, чтобы продолжить.
+            </p>
 
             {% with messages = get_flashed_messages() %}
                 {% if messages %}
-                    {% for message in messages %}
-                        <p>{{ message }}</p>
-                    {% endfor %}
+                    <div class="auth-messages">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
                 {% endif %}
             {% endwith %}
 
-            <form method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <form method="POST" class="auth-form">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
 
-                <p>
-                    <label>Логин:</label><br>
+                <div class="auth-field">
+                    <label for="username">Логин</label>
                     <input type="text"
+                           id="username"
                            name="username"
+                           placeholder="Введите ваш логин"
                            required>
-                </p>
+                </div>
 
-                <p>
-                    <label>Пароль:</label><br>
+                <div class="auth-field">
+                    <label for="password">Пароль</label>
                     <input type="password"
+                           id="password"
                            name="password"
+                           placeholder="Введите пароль"
                            required>
-                </p>
+                </div>
 
-                <button type="submit">Войти</button>
-
+                <button type="submit" class="auth-submit">
+                    Войти в аккаунт
+                </button>
             </form>
 
-            <p>
-                <a href="/register">Зарегистрироваться</a>
-            </p>
-
-            <p>
-                <a href="/">На главную</a>
-            </p>
+            <div class="auth-links">
+                <p>
+                    Ещё нет аккаунта?
+                    <a href="{{ url_for('register') }}">Зарегистрироваться</a>
+                </p>
+                <a href="{{ url_for('index') }}">Вернуться на главную</a>
+            </div>
 
         </section>
     </main>
