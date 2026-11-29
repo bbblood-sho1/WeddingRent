@@ -418,6 +418,52 @@ def add_dress():
 
     return render_template("add_dress.html")
 
+@app.route("/manager/dresses/<int:dress_id>/delete", methods=["POST"])
+@role_required("manager", "admin")
+def delete_dress(dress_id):
+    dress = Dress.query.get_or_404(dress_id)
+
+    # Проверяем, есть ли записи на это платье
+    appointment = FittingAppointment.query.filter_by(
+        dress_id=dress.id
+    ).first()
+
+    if appointment:
+        flash(
+            "Нельзя удалить платье: с ним связана история записей клиентов."
+        )
+        return redirect(url_for("catalog"))
+
+    # Запоминаем фотографию перед удалением
+    image_filename = dress.image_filename
+
+    # Удаляем платье из базы данных
+    db.session.delete(dress)
+    db.session.commit()
+
+    # Удаляем загруженную фотографию
+    if image_filename and os.path.basename(image_filename) == image_filename:
+        image_path = os.path.join(
+            app.config["UPLOAD_FOLDER"],
+            image_filename
+        )
+
+        try:
+            if os.path.isfile(image_path):
+                os.remove(image_path)
+        except OSError:
+            app.logger.exception("Не удалось удалить фотографию платья")
+
+    log_action(
+        "DELETE_DRESS",
+        entity_type="dress",
+        entity_id=dress_id
+    )
+
+    flash("Платье успешно удалено из каталога.")
+
+    return redirect(url_for("catalog"))
+
 @app.route("/manager/dresses/<int:dress_id>/edit", methods=["GET", "POST"])
 @role_required("manager", "admin")
 def edit_dress(dress_id):

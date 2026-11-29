@@ -135,6 +135,19 @@
                                         class="main-button edit-dress-button">
                                             Редактировать платье
                                         </a>
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('delete_dress', dress_id=dress.id) }}"
+                                            onsubmit="return confirm('Вы действительно хотите удалить это платье?');"
+                                        >
+                                            <input type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}">
+
+                                            <button type="submit" class="main-button delete-dress-button">
+                                                Удалить платье
+                                            </button>
+                                        </form>
                                     {% endif %}
 
                                     {% if dress.status == "available" %}
