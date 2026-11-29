@@ -44,6 +44,56 @@
             </div>
 
         </div>
+
+
+        <!-- График заявок по месяцам -->
+        <section class="manager-chart">
+
+            <div class="manager-chart-header">
+                <h2>Активность заявок</h2>
+                <p>Количество новых заявок по месяцам</p>
+            </div>
+
+            {% if monthly_stats %}
+
+                <div class="manager-chart-list">
+
+                    {% for item in monthly_stats %}
+
+                        <div class="manager-chart-row">
+
+                            <span class="manager-chart-month">
+                                {{ item.month }}
+                            </span>
+
+                            <div class="manager-chart-track">
+                                <div
+                                    class="manager-chart-bar"
+                                    data-width="{{ item.width }}"
+                                ></div>
+                            </div>
+
+                            <strong class="manager-chart-value">
+                                {{ item.total }}
+                            </strong>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p class="manager-chart-empty">
+                    Пока нет данных для построения графика.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+
             <div class="manager-add-dress">
                 <a href="{{ url_for('add_dress') }}" class="main-button">
                     + Добавить новое платье
@@ -139,6 +189,12 @@
         {% endif %}
 
     </main>
+<script>
+    document.querySelectorAll(".manager-chart-bar").forEach(bar => {
+        const width = Number(bar.dataset.width) || 0;
 
+        bar.style.width = Math.max(0, Math.min(100, width)) + "%";
+    });
+</script>
 </body>
 </html>

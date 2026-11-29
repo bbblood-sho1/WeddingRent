@@ -3,7 +3,7 @@ import uuid
 from werkzeug.utils import secure_filename
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, abort
 from flask_wtf.csrf import CSRFProtect
 from db import db, get_database_url
 from models.audit_service import log_action
@@ -393,6 +393,45 @@ def manager_appointments():
         status="confirmed"
     ).count()
 
+    # Статистика заявок по месяцам
+    monthly_rows = (
+        db.session.query(
+            db.func.date_trunc(
+                "month",
+                FittingAppointment.created_at
+            ).label("month"),
+            db.func.count(FittingAppointment.id).label("total")
+        )
+        .group_by(
+            db.func.date_trunc(
+                "month",
+                FittingAppointment.created_at
+            )
+        )
+        .order_by(
+            db.func.date_trunc(
+                "month",
+                FittingAppointment.created_at
+            )
+        )
+        .all()
+    )
+
+    max_monthly_count = max(
+        (row.total for row in monthly_rows),
+        default=0
+    )
+
+    monthly_stats = [
+        {
+            "month": row.month.strftime("%m.%Y"),
+            "total": row.total,
+            "width": round(row.total / max_monthly_count * 100)
+            if max_monthly_count else 0
+        }
+        for row in monthly_rows
+    ]
+
     return render_template(
         "manager_appointments.html",
         appointments=appointments,
@@ -400,6 +439,7 @@ def manager_appointments():
         total_appointments=total_appointments,
         pending_appointments=pending_appointments,
         confirmed_appointments=confirmed_appointments
+        monthly_stats=monthly_stats,
     )
 
 @app.route("/manager/appointments/<int:appointment_id>/confirm", methods=["POST"])
