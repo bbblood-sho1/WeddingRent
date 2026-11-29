@@ -16,6 +16,34 @@
     <main class="appointments-page">
 
         <h2>Заявки клиентов</h2>
+        <!-- Статистика менеджера -->
+        <div class="manager-stats">
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">👗</span>
+                <p>Всего платьев</p>
+                <strong>{{ total_dresses }}</strong>
+            </div>
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">📋</span>
+                <p>Всего заявок</p>
+                <strong>{{ total_appointments }}</strong>
+            </div>
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">⏳</span>
+                <p>Ожидают подтверждения</p>
+                <strong>{{ pending_appointments }}</strong>
+            </div>
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">✓</span>
+                <p>Подтверждённые записи</p>
+                <strong>{{ confirmed_appointments }}</strong>
+            </div>
+
+        </div>
             <div class="manager-add-dress">
                 <a href="{{ url_for('add_dress') }}" class="main-button">
                     + Добавить новое платье

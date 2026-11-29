@@ -380,9 +380,26 @@ def manager_appointments():
         FittingAppointment.appointment_date.desc()
     ).all()
 
+    # Статистика каталога и заявок
+    total_dresses = Dress.query.count()
+
+    total_appointments = FittingAppointment.query.count()
+
+    pending_appointments = FittingAppointment.query.filter_by(
+        status="pending"
+    ).count()
+
+    confirmed_appointments = FittingAppointment.query.filter_by(
+        status="confirmed"
+    ).count()
+
     return render_template(
         "manager_appointments.html",
-        appointments=appointments
+        appointments=appointments,
+        total_dresses=total_dresses,
+        total_appointments=total_appointments,
+        pending_appointments=pending_appointments,
+        confirmed_appointments=confirmed_appointments
     )
 
 @app.route("/manager/appointments/<int:appointment_id>/confirm", methods=["POST"])
