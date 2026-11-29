@@ -104,6 +104,32 @@
                 >
             </div>
 
+            <div class="filter-field">
+                <label for="sort">Сортировка</label>
+
+                <select id="sort" name="sort">
+                    <option value="newest"
+                        {% if sort_order == 'newest' %}selected{% endif %}>
+                        Сначала новые
+                    </option>
+
+                    <option value="price_asc"
+                        {% if sort_order == 'price_asc' %}selected{% endif %}>
+                        Сначала дешевле
+                    </option>
+
+                    <option value="price_desc"
+                        {% if sort_order == 'price_desc' %}selected{% endif %}>
+                        Сначала дороже
+                    </option>
+
+                    <option value="name_asc"
+                        {% if sort_order == 'name_asc' %}selected{% endif %}>
+                        По названию А–Я
+                    </option>
+                </select>
+            </div>
+
             <div class="filter-actions">
                 <button type="submit" class="main-button">
                     Найти платье

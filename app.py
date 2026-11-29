@@ -250,10 +250,39 @@ def catalog():
         .all()
     ]
 
-    dresses = query.order_by(Dress.id).all()
+        # Сортировка каталога
+    sort_order = request.args.get("sort", "newest").strip()
+
+    if sort_order == "price_asc":
+        query = query.order_by(
+            Dress.rental_price.asc(),
+            Dress.id.asc()
+        )
+
+    elif sort_order == "price_desc":
+        query = query.order_by(
+            Dress.rental_price.desc(),
+            Dress.id.desc()
+        )
+
+    elif sort_order == "name_asc":
+        query = query.order_by(
+            Dress.name.asc(),
+            Dress.id.asc()
+        )
+
+    else:
+        sort_order = "newest"
+        query = query.order_by(
+            Dress.created_at.desc(),
+            Dress.id.desc()
+        )
+
+    dresses = query.all()
 
     return render_template(
         "catalog.html",
+        sort_order=sort_order,
         dresses=dresses,
         search=search,
         selected_size=selected_size,
