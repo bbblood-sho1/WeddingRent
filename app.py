@@ -431,6 +431,18 @@ def edit_dress(dress_id):
             "condition_description", ""
         ).strip()
 
+        status = request.form.get("status", "").strip()
+
+        allowed_statuses = {
+            "available",
+            "rented",
+            "maintenance"
+        }
+
+        if status not in allowed_statuses:
+            flash("Выбран некорректный статус платья.")
+            return render_template("edit_dress.html", dress=dress)
+
         try:
             rental_price = Decimal(request.form.get("rental_price", ""))
             deposit_amount = Decimal(request.form.get("deposit_amount", ""))
@@ -503,6 +515,7 @@ def edit_dress(dress_id):
         dress.rental_price = rental_price
         dress.deposit_amount = deposit_amount
         dress.condition_description = condition_description
+        dress.status = status
 
         db.session.commit()
 

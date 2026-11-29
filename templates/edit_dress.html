@@ -64,6 +64,27 @@
                 </div>
 
                 <div class="fitting-field">
+                    <label for="status">Статус платья</label>
+
+                    <select id="status" name="status" required>
+                        <option value="available"
+                            {% if dress.status == 'available' %}selected{% endif %}>
+                            Доступно
+                        </option>
+
+                        <option value="rented"
+                            {% if dress.status == 'rented' %}selected{% endif %}>
+                            В аренде
+                        </option>
+
+                        <option value="maintenance"
+                            {% if dress.status == 'maintenance' %}selected{% endif %}>
+                            На обслуживании
+                        </option>
+                    </select>
+                </div>
+
+                <div class="fitting-field">
                     <label for="description">Описание</label>
                     <textarea
                         id="description"
