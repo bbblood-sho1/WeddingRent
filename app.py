@@ -174,14 +174,95 @@ def manager_dashboard():
 def admin_dashboard():
     return "Панель администратора"
 
+
 @app.route("/catalog")
 def catalog():
-    dresses = Dress.query.order_by(Dress.id).all()
+    # Получаем параметры поиска и фильтрации
+    search = request.args.get("search", "").strip()
+    selected_size = request.args.get("size", "").strip()
+    selected_status = request.args.get("status", "").strip()
+
+    min_price_raw = request.args.get("min_price", "").strip()
+    max_price_raw = request.args.get("max_price", "").strip()
+
+    # Начальный запрос
+    query = Dress.query
+
+    # Поиск по названию платья
+    if search:
+        query = query.filter(Dress.name.ilike(f"%{search}%"))
+
+    # Фильтр по размеру
+    if selected_size:
+        query = query.filter(Dress.size == selected_size)
+
+    # Фильтр по статусу
+    allowed_statuses = {
+        "available",
+        "rented",
+        "maintenance"
+    }
+
+    if selected_status in allowed_statuses:
+        query = query.filter(Dress.status == selected_status)
+
+    # Проверка цен
+    try:
+        min_price = Decimal(min_price_raw) if min_price_raw else None
+        max_price = Decimal(max_price_raw) if max_price_raw else None
+
+        if (
+            (min_price is not None and
+             (not min_price.is_finite() or min_price < 0))
+            or
+            (max_price is not None and
+             (not max_price.is_finite() or max_price < 0))
+        ):
+            raise ValueError
+
+        if (
+            min_price is not None
+            and max_price is not None
+            and min_price > max_price
+        ):
+            raise ValueError
+
+    except (InvalidOperation, ValueError):
+        flash("Проверьте указанный диапазон стоимости.")
+        min_price = None
+        max_price = None
+        min_price_raw = ""
+        max_price_raw = ""
+
+    # Применяем ценовые фильтры
+    if min_price is not None:
+        query = query.filter(Dress.rental_price >= min_price)
+
+    if max_price is not None:
+        query = query.filter(Dress.rental_price <= max_price)
+
+    # Получаем список размеров для фильтра
+    sizes = [
+        row[0]
+        for row in db.session.query(Dress.size)
+        .distinct()
+        .order_by(Dress.size)
+        .all()
+    ]
+
+    dresses = query.order_by(Dress.id).all()
 
     return render_template(
         "catalog.html",
-        dresses=dresses
+        dresses=dresses,
+        search=search,
+        selected_size=selected_size,
+        selected_status=selected_status,
+        min_price=min_price_raw,
+        max_price=max_price_raw,
+        sizes=sizes
     )
+
 
 @app.route("/my-appointments")
 @login_required

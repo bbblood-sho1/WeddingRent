@@ -27,6 +27,96 @@
             </p>
         </section>
 
+        <form method="GET"
+            action="{{ url_for('catalog') }}"
+            class="catalog-filters">
+
+            <div class="filter-field">
+                <label for="search">Поиск по названию</label>
+                <input
+                    type="text"
+                    id="search"
+                    name="search"
+                    value="{{ search }}"
+                    placeholder="Например, Аврора"
+                >
+            </div>
+
+            <div class="filter-field">
+                <label for="size">Размер</label>
+                <select id="size" name="size">
+                    <option value="">Все размеры</option>
+
+                    {% for size_option in sizes %}
+                        <option value="{{ size_option }}"
+                            {% if selected_size == size_option %}selected{% endif %}>
+                            {{ size_option }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="status">Доступность</label>
+                <select id="status" name="status">
+                    <option value="">Все статусы</option>
+
+                    <option value="available"
+                        {% if selected_status == 'available' %}selected{% endif %}>
+                        Доступно
+                    </option>
+
+                    <option value="rented"
+                        {% if selected_status == 'rented' %}selected{% endif %}>
+                        В аренде
+                    </option>
+
+                    <option value="maintenance"
+                        {% if selected_status == 'maintenance' %}selected{% endif %}>
+                        На обслуживании
+                    </option>
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="min_price">Цена от (руб.)</label>
+                <input
+                    type="number"
+                    id="min_price"
+                    name="min_price"
+                    min="0"
+                    step="0.01"
+                    value="{{ min_price }}"
+                    placeholder="От"
+                >
+            </div>
+
+            <div class="filter-field">
+                <label for="max_price">Цена до (руб.)</label>
+                <input
+                    type="number"
+                    id="max_price"
+                    name="max_price"
+                    min="0"
+                    step="0.01"
+                    value="{{ max_price }}"
+                    placeholder="До"
+                >
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="main-button">
+                    Найти платье
+                </button>
+
+                <a href="{{ url_for('catalog') }}" class="filter-reset">
+                    Сбросить
+                </a>
+            </div>
+
+        </form>
+
+
         {% if dresses %}
 
             {% set dress_images = {
