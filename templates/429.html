@@ -1,0 +1,32 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Слишком много запросов — WeddingRent</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    {% include 'header.html' %}
+
+    <main class="client-appointments-empty"
+          style="max-width: 650px; margin: 80px auto; padding: 45px 25px;">
+
+        <h1>Слишком много попыток</h1>
+
+        <p>
+            Вы превысили допустимое количество запросов.
+            Пожалуйста, подождите немного и попробуйте снова.
+        </p>
+
+        <a href="{{ url_for('login') }}" class="main-button">
+            Вернуться ко входу
+        </a>
+
+    </main>
+
+</body>
+</html>

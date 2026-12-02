@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Консоль менеджера — WeddingRent</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    {% include 'header.html' %}
+
+    <main class="manager-dashboard-page">
+
+        <section class="catalog-intro">
+            <p class="catalog-label">WEDDINGRENT BOUTIQUE</p>
+
+            <h1>Консоль менеджера</h1>
+
+            <p>
+                Управление свадебными нарядами и заявками
+                на примерку в одном месте.
+            </p>
+        </section>
+
+        <!-- Статистика -->
+        <section class="manager-stats">
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">👗</span>
+                <p>Всего платьев</p>
+                <strong>{{ total_dresses }}</strong>
+            </div>
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">📋</span>
+                <p>Всего заявок</p>
+                <strong>{{ total_appointments }}</strong>
+            </div>
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">⏳</span>
+                <p>Ожидают подтверждения</p>
+                <strong>{{ pending_appointments }}</strong>
+            </div>
+
+            <div class="manager-stat-card">
+                <span class="manager-stat-icon">✓</span>
+                <p>Подтверждённые заявки</p>
+                <strong>{{ confirmed_appointments }}</strong>
+            </div>
+
+        </section>
+
+        <!-- Управление сайтом -->
+        <section class="manager-dashboard-actions">
+
+            <h2>Управление бутиком</h2>
+
+            <div class="manager-dashboard-grid">
+
+                <article class="manager-dashboard-card">
+                    <span>＋</span>
+                    <h3>Добавить платье</h3>
+                    <p>
+                        Добавление нового наряда
+                        в каталог бутика.
+                    </p>
+                    <a href="{{ url_for('add_dress') }}"
+                       class="main-button">
+                        Добавить
+                    </a>
+                </article>
+
+                <article class="manager-dashboard-card">
+                    <span>👗</span>
+                    <h3>Каталог платьев</h3>
+                    <p>
+                        Просмотр, редактирование
+                        и управление нарядами.
+                    </p>
+                    <a href="{{ url_for('catalog') }}"
+                       class="main-button">
+                        Открыть каталог
+                    </a>
+                </article>
+
+                <article class="manager-dashboard-card">
+                    <span>📅</span>
+                    <h3>Заявки на примерку</h3>
+                    <p>
+                        Просмотр заявок клиентов,
+                        подтверждение и отмена записей.
+                    </p>
+                    <a href="{{ url_for('manager_appointments') }}"
+                       class="main-button">
+                        Открыть заявки
+                    </a>
+                </article>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

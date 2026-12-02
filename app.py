@@ -16,9 +16,28 @@ from models.auth import verify_password
 from models.permissions import role_required
 from models.dress import Dress
 from models.fitting_appointment import FittingAppointment
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+import warnings
+
+from PIL import Image, UnidentifiedImageError
 
 # Создание приложения Flask
 app = Flask(__name__)
+# Ограничение количества запросов
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    storage_uri=os.getenv(
+        "RATELIMIT_STORAGE_URI",
+        "memory://"
+    ),
+    strategy="fixed-window"
+)
+# Обработка превышения количества запросов
+@app.errorhandler(429)
+def ratelimit_handler(error):
+    return render_template("429.html"), 429
 # Настройки загрузки фотографий платьев
 
 UPLOAD_FOLDER = os.path.join(
@@ -32,11 +51,28 @@ ALLOWED_IMAGE_EXTENSIONS = {
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 # Секретный ключ для защиты сессий Flask
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
-# Настройки безопасности пользовательских сессий
+# Получаем секретный ключ из переменных окружения
+SECRET_KEY = os.getenv("SECRET_KEY")
+
+# Запрещаем запуск приложения без секретного ключа
+if not SECRET_KEY:
+    raise RuntimeError(
+        "SECRET_KEY не задан. Проверьте файл .env."
+    )
+
+# Определяем среду выполнения
+APP_ENV = os.getenv("APP_ENV", "development").lower()
+
+# Настройки безопасности Flask
+app.config["SECRET_KEY"] = SECRET_KEY
+
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = False
+
+# Secure включается при работе через HTTPS
+app.config["SESSION_COOKIE_SECURE"] = (
+    APP_ENV == "production"
+)
 csrf = CSRFProtect(app)
 
 # Настройка подключения к PostgreSQL
@@ -47,6 +83,81 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
 # Подключение Flask-Login
 login_manager.init_app(app)
+# Допустимые форматы изображений
+ALLOWED_IMAGE_FORMATS = {
+    ".jpg": "JPEG",
+    ".jpeg": "JPEG",
+    ".png": "PNG",
+    ".webp": "WEBP"
+}
+
+# Максимальное разрешение изображения — 20 миллионов пикселей
+MAX_IMAGE_PIXELS = 20_000_000
+
+
+def validate_uploaded_image(uploaded_image):
+    """Проверяет формат, целостность и размер изображения."""
+
+    if not uploaded_image or not uploaded_image.filename:
+        return False
+
+    filename = secure_filename(uploaded_image.filename)
+    extension = os.path.splitext(filename)[1].lower()
+
+    expected_format = ALLOWED_IMAGE_FORMATS.get(extension)
+
+    if expected_format is None:
+        return False
+
+    try:
+        stream = uploaded_image.stream
+        stream.seek(0)
+
+        # Проверяем изображение и защиту от decompression bomb
+        with warnings.catch_warnings():
+            warnings.simplefilter(
+                "error",
+                Image.DecompressionBombWarning
+            )
+
+            with Image.open(stream) as image:
+
+                # Проверяем настоящий формат файла
+                if image.format != expected_format:
+                    return False
+
+                width, height = image.size
+
+                # Проверяем допустимое разрешение
+                if (
+                    width < 1
+                    or height < 1
+                    or width * height > MAX_IMAGE_PIXELS
+                ):
+                    return False
+
+                # Проверяем целостность файла
+                image.verify()
+
+            # После verify открываем файл повторно
+            stream.seek(0)
+
+            with Image.open(stream) as image:
+                image.load()
+
+        return True
+
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning
+    ):
+        return False
+
+    finally:
+        uploaded_image.stream.seek(0)
 
 
 # Загрузка пользователя из базы данных по его ID
@@ -63,6 +174,7 @@ def index():
 
 # Проверка подключения к базе данных
 @app.route("/db-check")
+@role_required("admin")
 def db_check():
     try:
         with db.engine.connect() as connection:
@@ -106,7 +218,9 @@ def register():
     return render_template("register.html")
 
 # Вход пользователя в систему
+
 @app.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
 
     if request.method == "POST":
@@ -114,30 +228,46 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        # Поиск пользователя по логину
-        user = User.query.filter_by(username=username).first()
+        # Ищем пользователя по логину
+        user = User.query.filter_by(
+            username=username
+        ).first()
 
-        # Проверка существования пользователя и пароля
-        if user and user.is_active and verify_password(
-            password,
-            user.password_hash
+        # Проверяем существование, активность пользователя и пароль
+        if (
+            user
+            and user.is_active
+            and verify_password(password, user.password_hash)
         ):
             login_user(user)
 
-            # Записываем успешный вход в журнал
+            # Записываем успешный вход в журнал аудита
             log_action(
                 action="LOGIN",
                 entity_type="user",
                 entity_id=user.id,
-                details={"message": "Пользователь вошёл в систему"}
-        )
+                details={
+                    "message": "Пользователь вошёл в систему"
+                }
+            )
 
-        flash("Вы успешно вошли в систему.")
-        return redirect(url_for("index"))
+            flash("Вы успешно вошли в систему.")
+            return redirect(url_for("index"))
+
+        # Записываем неудачную попытку входа
+        log_action(
+            action="FAILED_LOGIN",
+            entity_type="user",
+            entity_id=user.id if user else None,
+            details={
+                "message": "Неудачная попытка входа"
+            }
+        )
 
         flash("Неверный логин или пароль.")
 
     return render_template("login.html")
+
 
 # Выход пользователя из системы
 @app.route("/logout", methods=["POST"])
@@ -160,12 +290,6 @@ def logout():
 def client_dashboard():
     return "Личный кабинет клиента"
 
-
-# Панель менеджера
-@app.route("/manager")
-@role_required("manager")
-def manager_dashboard():
-    return "Панель менеджера"
 
 
 # Панель администратора
@@ -294,7 +418,7 @@ def catalog():
 
 
 @app.route("/my-appointments")
-@login_required
+@role_required("client")
 def my_appointments():
     appointments = FittingAppointment.query.filter_by(
         user_id=current_user.id
@@ -307,7 +431,7 @@ def my_appointments():
         appointments=appointments
     )
 @app.route("/my-appointments/<int:appointment_id>/cancel", methods=["POST"])
-@login_required
+@role_required("client")
 def client_cancel_appointment(appointment_id):
     appointment = FittingAppointment.query.get_or_404(appointment_id)
 
@@ -334,7 +458,7 @@ def client_cancel_appointment(appointment_id):
 
 
 @app.route("/fitting/<int:dress_id>", methods=["GET", "POST"])
-@login_required
+@role_required("client")
 def fitting(dress_id):
     dress = Dress.query.get_or_404(dress_id)
 
@@ -369,10 +493,44 @@ def fitting(dress_id):
         db.session.add(appointment)
         db.session.commit()
 
+        log_action(
+            action="CREATE_APPOINTMENT",
+            entity_type="fitting_appointment",
+            entity_id=appointment.id,
+            details={
+                "message": "Клиент создал заявку на примерку",
+                "dress_id": dress.id
+            }
+        )
+
         flash("Заявка на примерку успешно отправлена!")
         return redirect(url_for("catalog"))
 
     return render_template("fitting.html", dress=dress)
+
+@app.route("/manager")
+@role_required("manager", "admin")
+def manager_dashboard():
+    total_dresses = Dress.query.count()
+
+    total_appointments = FittingAppointment.query.count()
+
+    pending_appointments = FittingAppointment.query.filter_by(
+        status="pending"
+    ).count()
+
+    confirmed_appointments = FittingAppointment.query.filter_by(
+        status="confirmed"
+    ).count()
+
+    return render_template(
+        "manager_dashboard.html",
+        total_dresses=total_dresses,
+        total_appointments=total_appointments,
+        pending_appointments=pending_appointments,
+        confirmed_appointments=confirmed_appointments
+    )
+
 @app.route("/manager/appointments")
 @role_required("manager", "admin")
 def manager_appointments():
@@ -521,32 +679,18 @@ def add_dress():
         image_filename = None
 
         if uploaded_image and uploaded_image.filename:
-            original_filename = secure_filename(uploaded_image.filename)
-            extension = os.path.splitext(original_filename)[1].lower()
 
-            if extension not in {".jpg", ".jpeg", ".png", ".webp"}:
-                flash("Допустимы только JPG, JPEG, PNG и WebP.")
+            if not validate_uploaded_image(uploaded_image):
+                flash(
+                    "Некорректное изображение. "
+                    "Допустимы JPG, JPEG, PNG и WebP размером до 5 МБ."
+                )
                 return render_template("add_dress.html")
 
-            # Проверяем формат файла по его содержимому
-            image_header = uploaded_image.stream.read(12)
-            uploaded_image.stream.seek(0)
-
-            valid_image = (
-                extension in {".jpg", ".jpeg"}
-                and image_header.startswith(b"\xff\xd8\xff")
-            ) or (
-                extension == ".png"
-                and image_header.startswith(b"\x89PNG\r\n\x1a\n")
-            ) or (
-                extension == ".webp"
-                and image_header[:4] == b"RIFF"
-                and image_header[8:12] == b"WEBP"
+            original_filename = secure_filename(
+                uploaded_image.filename
             )
-
-            if not valid_image:
-                flash("Файл не является корректным изображением.")
-                return render_template("add_dress.html")
+            extension = os.path.splitext(original_filename)[1].lower()
 
             # Создаём уникальное имя файла
             image_filename = uuid.uuid4().hex + extension
@@ -680,33 +824,18 @@ def edit_dress(dress_id):
         uploaded_image = request.files.get("image")
 
         if uploaded_image and uploaded_image.filename:
-            original_filename = secure_filename(uploaded_image.filename)
-            extension = os.path.splitext(original_filename)[1].lower()
 
-            allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
-
-            if extension not in allowed_extensions:
-                flash("Допустимы только JPG, JPEG, PNG и WebP.")
+            if not validate_uploaded_image(uploaded_image):
+                flash(
+                    "Некорректное изображение. "
+                    "Допустимы JPG, JPEG, PNG и WebP размером до 5 МБ."
+                )
                 return render_template("edit_dress.html", dress=dress)
 
-            image_header = uploaded_image.stream.read(12)
-            uploaded_image.stream.seek(0)
-
-            valid_image = (
-                extension in {".jpg", ".jpeg"}
-                and image_header.startswith(b"\xff\xd8\xff")
-            ) or (
-                extension == ".png"
-                and image_header.startswith(b"\x89PNG\r\n\x1a\n")
-            ) or (
-                extension == ".webp"
-                and image_header[:4] == b"RIFF"
-                and image_header[8:12] == b"WEBP"
+            original_filename = secure_filename(
+                uploaded_image.filename
             )
-
-            if not valid_image:
-                flash("Файл не является корректным изображением.")
-                return render_template("edit_dress.html", dress=dress)
+            extension = os.path.splitext(original_filename)[1].lower()
 
             new_image_filename = uuid.uuid4().hex + extension
 
