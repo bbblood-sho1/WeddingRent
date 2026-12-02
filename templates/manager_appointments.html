@@ -45,7 +45,6 @@
 
         </div>
 
-
         <!-- График заявок по месяцам -->
         <section class="manager-chart">
 
@@ -189,12 +188,5 @@
         {% endif %}
 
     </main>
-<script>
-    document.querySelectorAll(".manager-chart-bar").forEach(bar => {
-        const width = Number(bar.dataset.width) || 0;
-
-        bar.style.width = Math.max(0, Math.min(100, width)) + "%";
-    });
-</script>
 </body>
 </html>

@@ -433,13 +433,13 @@ def manager_appointments():
     ]
 
     return render_template(
-        "manager_appointments.html",
-        appointments=appointments,
-        total_dresses=total_dresses,
-        total_appointments=total_appointments,
-        pending_appointments=pending_appointments,
-        confirmed_appointments=confirmed_appointments
-        monthly_stats=monthly_stats,
+    "manager_appointments.html",
+    appointments=appointments,
+    total_dresses=total_dresses,
+    total_appointments=total_appointments,
+    pending_appointments=pending_appointments,
+    confirmed_appointments=confirmed_appointments,
+    monthly_stats=monthly_stats,
     )
 
 @app.route("/manager/appointments/<int:appointment_id>/confirm", methods=["POST"])

@@ -1909,3 +1909,92 @@ footer {
         padding: 18px;
     }
 }
+/* =================================
+   ГРАФИК АКТИВНОСТИ МЕНЕДЖЕРА
+================================= */
+
+.manager-chart {
+    margin: 30px 0 40px;
+    padding: 28px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(64, 58, 53, 0.05);
+}
+
+.manager-chart-header {
+    margin-bottom: 28px;
+}
+
+.manager-chart-header h2 {
+    margin: 0 0 8px;
+    color: var(--text);
+    font-family: Georgia, serif;
+    font-size: 25px;
+    font-weight: 400;
+}
+
+.manager-chart-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.manager-chart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.manager-chart-row {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr) 35px;
+    align-items: center;
+    gap: 15px;
+}
+
+.manager-chart-month {
+    color: var(--text);
+    font-size: 13px;
+}
+
+.manager-chart-track {
+    height: 16px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--cream);
+}
+
+.manager-chart-bar {
+    display: block;
+    height: 100%;
+    min-width: 0;
+    border-radius: 20px;
+    background: var(--gold);
+    transition: width 0.4s ease;
+}
+
+.manager-chart-value {
+    color: var(--gold-dark);
+    font-size: 14px;
+    text-align: right;
+}
+
+.manager-chart-empty {
+    padding: 25px 0;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+@media (max-width: 550px) {
+    .manager-chart {
+        padding: 20px;
+    }
+
+    .manager-chart-row {
+        grid-template-columns: 65px minmax(0, 1fr) 25px;
+        gap: 9px;
+    }
+}
