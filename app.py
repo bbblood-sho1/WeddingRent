@@ -66,12 +66,12 @@ APP_ENV = os.getenv("APP_ENV", "development").lower()
 # Настройки безопасности Flask
 app.config["SECRET_KEY"] = SECRET_KEY
 
+# Настройки безопасности пользовательских сессий
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-# Secure включается при работе через HTTPS
 app.config["SESSION_COOKIE_SECURE"] = (
-    APP_ENV == "production"
+    os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
 )
 csrf = CSRFProtect(app)
 
@@ -500,9 +500,15 @@ def fitting(dress_id):
     dress = Dress.query.get_or_404(dress_id)
 
     if request.method == "POST":
-        date_value = request.form.get("appointment_date")
+        date_value = request.form.get("appointment_date", "").strip()
         comment = request.form.get("comment", "").strip()
 
+        # Ограничиваем длину комментария
+        if len(comment) > 1000:
+            flash("Комментарий не должен превышать 1000 символов.")
+            return render_template("fitting.html", dress=dress)
+
+        # Проверяем дату
         try:
             appointment_date = datetime.strptime(
                 date_value,
@@ -516,6 +522,7 @@ def fitting(dress_id):
             flash("Выберите дату и время в будущем.")
             return render_template("fitting.html", dress=dress)
 
+        # Проверяем доступность платья
         if dress.status != "available":
             flash("Это платье сейчас недоступно для примерки.")
             return redirect(url_for("catalog"))

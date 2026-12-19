@@ -1,18 +1,32 @@
-from models.security import encrypt_email, decrypt_email
-from models.security import email_lookup_hash
 from flask_login import UserMixin
 from db import db
+
+from models.security import (
+    encrypt_email,
+    decrypt_email,
+    email_lookup_hash
+)
 
 
 class Role(db.Model):
     __tablename__ = "roles"
 
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(50), unique=True, nullable=False)
+
+    name = db.Column(
+        db.String(50),
+        unique=True,
+        nullable=False
+    )
+
     description = db.Column(db.Text)
 
     # Связь роли с пользователями
-    users = db.relationship("User", back_populates="role")
+    users = db.relationship(
+        "User",
+        back_populates="role"
+    )
+
 
 class User(db.Model, UserMixin):
     __tablename__ = "users"
@@ -31,25 +45,27 @@ class User(db.Model, UserMixin):
         nullable=False
     )
 
+    # Зашифрованная электронная почта
     email_encrypted = db.Column(
         db.Text,
-        nullable=True
+        nullable=False
     )
 
+    # HMAC-хеш электронной почты для поиска и проверки уникальности
     email_lookup_hash = db.Column(
         db.String(64),
         unique=True,
-        nullable=True
+        nullable=False
     )
 
+    # Получение расшифрованной электронной почты
     @property
     def email(self):
-        """Получение расшифрованной электронной почты."""
         return decrypt_email(self.email_encrypted)
 
+    # Шифрование электронной почты перед сохранением
     @email.setter
     def email(self, value):
-        """Шифрование почты перед сохранением."""
         self.email_encrypted = encrypt_email(value)
         self.email_lookup_hash = email_lookup_hash(value)
 
@@ -71,4 +87,7 @@ class User(db.Model, UserMixin):
     )
 
     # Связь пользователя с ролью
-    role = db.relationship("Role", back_populates="users")
+    role = db.relationship(
+        "Role",
+        back_populates="users"
+    )
