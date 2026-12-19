@@ -1,3 +1,5 @@
+from models.security import encrypt_email, decrypt_email
+from models.security import email_lookup_hash
 from flask_login import UserMixin
 from db import db
 
@@ -29,11 +31,27 @@ class User(db.Model, UserMixin):
         nullable=False
     )
 
-    email = db.Column(
-        db.String(255),
-        unique=True,
-        nullable=False
+    email_encrypted = db.Column(
+        db.Text,
+        nullable=True
     )
+
+    email_lookup_hash = db.Column(
+        db.String(64),
+        unique=True,
+        nullable=True
+    )
+
+    @property
+    def email(self):
+        """Получение расшифрованной электронной почты."""
+        return decrypt_email(self.email_encrypted)
+
+    @email.setter
+    def email(self, value):
+        """Шифрование почты перед сохранением."""
+        self.email_encrypted = encrypt_email(value)
+        self.email_lookup_hash = email_lookup_hash(value)
 
     password_hash = db.Column(
         db.String(255),

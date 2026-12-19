@@ -220,6 +220,43 @@ def register():
 # Вход пользователя в систему
 
 @app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        # Ищем пользователя по логину
+        user = User.query.filter_by(
+            username=username
+        ).first()
+
+        # Проверяем пользователя и пароль
+        if (
+            user
+            and user.is_active
+            and verify_password(password, user.password_hash)
+        ):
+            login_user(user)
+
+            # Записываем успешный вход в журнал
+            log_action(
+                action="LOGIN",
+                entity_type="user",
+                entity_id=user.id,
+                details={
+                    "message": "Пользователь вошёл в систему"
+                }
+            )
+
+            flash("Вы успешно вошли в систему.")
+            return redirect(url_for("index"))
+
+        # Если данные неправильные
+        flash("Неверный логин или пароль.")
+
+    return render_template("login.html")
 @limiter.limit("5 per minute", methods=["POST"])
 def login():
 

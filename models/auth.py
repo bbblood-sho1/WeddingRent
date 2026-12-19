@@ -1,6 +1,6 @@
 from models.audit_service import log_action
 from werkzeug.security import generate_password_hash, check_password_hash
-
+from models.security import email_lookup_hash
 
 def hash_password(password):
     """Создание безопасного хеша пароля."""
@@ -31,7 +31,7 @@ def register_user(username, email, password, role_name="client"):
 
     # Проверяем, существует ли электронная почта
     existing_email = User.query.filter_by(
-        email=email
+        email_lookup_hash=email_lookup_hash(email)
     ).first()
 
     if existing_email:
