@@ -2,8 +2,14 @@ import os
 import hashlib
 import hmac
 
+from decimal import Decimal, InvalidOperation
+
 from cryptography.fernet import Fernet, InvalidToken
 
+
+# ==========================================
+# ШИФРОВАНИЕ ЭЛЕКТРОННОЙ ПОЧТЫ
+# ==========================================
 
 def get_fernet():
     key = os.getenv("EMAIL_ENCRYPTION_KEY")
@@ -70,3 +76,67 @@ def email_lookup_hash(email):
         normalized_email.encode("utf-8"),
         hashlib.sha256
     ).hexdigest()
+
+
+# ==========================================
+# КОНТРОЛЬ ЦЕЛОСТНОСТИ ЗАЛОГОВ
+# ==========================================
+
+def normalize_deposit_amount(amount):
+    """Приведение суммы залога к единому формату."""
+
+    try:
+        value = Decimal(str(amount))
+
+        if not value.is_finite() or value < 0:
+            raise ValueError
+
+        return format(
+            value.quantize(Decimal("0.01")),
+            "f"
+        )
+
+    except (InvalidOperation, ValueError):
+        raise ValueError(
+            "Некорректная сумма залога."
+        )
+
+
+def calculate_deposit_mac(amount, nonce):
+    """Формирование HMAC-SHA256 для суммы залога."""
+
+    key = os.getenv("DEPOSIT_INTEGRITY_KEY")
+
+    if not key or len(key) < 32:
+        raise RuntimeError(
+            "Не задан или слишком короткий DEPOSIT_INTEGRITY_KEY."
+        )
+
+    normalized_amount = normalize_deposit_amount(amount)
+
+    message = (
+        f"WeddingRent:deposit:v1:{nonce}:{normalized_amount}"
+    )
+
+    return hmac.new(
+        key.encode("utf-8"),
+        message.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+
+def verify_deposit_integrity(amount, nonce, stored_mac):
+    """Проверка целостности суммы залога."""
+
+    if not nonce or not stored_mac:
+        return False
+
+    expected_mac = calculate_deposit_mac(
+        amount,
+        nonce
+    )
+
+    return hmac.compare_digest(
+        expected_mac,
+        stored_mac
+    )
