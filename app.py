@@ -1,7 +1,7 @@
 import os
 import uuid
 from werkzeug.utils import secure_filename
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from flask import Flask, render_template, request, redirect, url_for, flash, abort
 from flask_wtf.csrf import CSRFProtect
@@ -19,6 +19,7 @@ from models.fitting_appointment import FittingAppointment
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 import warnings
+from flask_session import Session as FlaskSession
 
 from PIL import Image, UnidentifiedImageError
 
@@ -73,6 +74,22 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = (
     os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
 )
+# Настройки серверного хранения сессий
+app.config["SESSION_TYPE"] = "sqlalchemy"
+
+# Используем существующее подключение к PostgreSQL
+app.config["SESSION_SQLALCHEMY"] = db
+app.config["SESSION_SQLALCHEMY_TABLE"] = "sessions"
+
+# Срок действия сессии — 8 часов
+app.config["SESSION_PERMANENT"] = True
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
+
+# Формат хранения данных сессии
+app.config["SESSION_SERIALIZATION_FORMAT"] = "json"
+
+# Очистка просроченных сессий примерно раз в 100 запросов
+app.config["SESSION_CLEANUP_N_REQUESTS"] = 100
 csrf = CSRFProtect(app)
 
 # Настройка подключения к PostgreSQL
@@ -81,6 +98,10 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # Подключение SQLAlchemy к приложению
 db.init_app(app)
+
+# Подключение серверного хранения сессий в PostgreSQL
+FlaskSession(app)
+
 # Подключение Flask-Login
 login_manager.init_app(app)
 # Допустимые форматы изображений
